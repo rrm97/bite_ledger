@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BiteLedger — Swiggy &amp; Zomato Spending Dashboard</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img src="../../icons/icon48.png" alt="BiteLedger" class="brand-logo">
+        <div>
+          <div class="brand-name">BiteLedger</div>
+          <div class="brand-tag">Food Spend Analytics</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="nav-list">
+        <button class="nav-item active" data-tab="overview" type="button">
+          <span class="nav-icon">📊</span> Overview
+        </button>
+        <button class="nav-item" data-tab="restaurants" type="button">
+          <span class="nav-icon">🍽️</span> Restaurants
+        </button>
+        <button class="nav-item" data-tab="items" type="button">
+          <span class="nav-icon">🍲</span> Food Items
+        </button>
+        <button class="nav-item" data-tab="monthly" type="button">
+          <span class="nav-icon">📅</span> Monthly
+        </button>
+        <button class="nav-item" data-tab="orders" type="button">
+          <span class="nav-icon">🧾</span> All Orders
+        </button>
+        <button class="nav-item" data-tab="sync" type="button">
+          <span class="nav-icon">🔄</span> Sync &amp; Data
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="session-pill" id="sidebar-swiggy-pill">
+          <span class="dot dot-swiggy"></span>
+          <span>Swiggy: <strong id="sb-swiggy-state">…</strong></span>
+        </div>
+        <div class="session-pill" id="sidebar-zomato-pill">
+          <span class="dot dot-zomato"></span>
+          <span>Zomato: <strong id="sb-zomato-state">…</strong></span>
+        </div>
+        <button id="btn-sidebar-sync" class="btn btn-primary btn-full" type="button">Sync Orders</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="page-title">Spending Overview</h1>
+          <span id="demo-banner" class="demo-chip hidden">Demo Dataset Active</span>
+        </div>
+
+        <div class="filters-bar">
+          <div class="segmented" id="platform-filter">
+            <button class="seg-btn active" data-platform="all" type="button">All</button>
+            <button class="seg-btn" data-platform="swiggy" type="button">Swiggy</button>
+            <button class="seg-btn" data-platform="zomato" type="button">Zomato</button>
+          </div>
+
+          <select id="date-range-filter" class="select-input" aria-label="Date range">
+            <option value="all">All Time</option>
+            <option value="30d">Last 30 Days</option>
+            <option value="90d">Last 3 Months</option>
+            <option value="180d">Last 6 Months</option>
+            <option value="year">This Year</option>
+            <option value="custom">Custom Range</option>
+          </select>
+
+          <div id="custom-date-inputs" class="custom-dates hidden">
+            <input type="date" id="filter-start-date" class="date-input" aria-label="Start date">
+            <span>to</span>
+            <input type="date" id="filter-end-date" class="date-input" aria-label="End date">
+          </div>
+
+          <label class="checkbox-pill" title="Exclude cancelled or refunded orders from totals">
+            <input type="checkbox" id="exclude-cancelled" checked>
+            <span>Delivered only</span>
+          </label>
+        </div>
+      </header>
+
+      <div id="sync-status-strip" class="sync-strip hidden">
+        <div class="spinner"></div>
+        <span id="sync-strip-text">Syncing...</span>
+      </div>
+
+      <div id="empty-state-hero" class="empty-hero hidden">
+        <div class="empty-hero-content">
+          <h2>No orders synced yet</h2>
+          <p>Sign in to Swiggy or Zomato in Chrome, then sync your order history using your active browser cookies — or load the sample dataset to explore the dashboard immediately.</p>
+          <div class="empty-hero-actions">
+            <button id="btn-hero-sync" class="btn btn-primary" type="button">Sync Swiggy &amp; Zomato</button>
+            <button id="btn-hero-demo" class="btn btn-secondary" type="button">Load Sample Data</button>
+            <button id="btn-hero-goto-sync" class="btn btn-ghost" type="button">Open Sync Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: OVERVIEW -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Spent</span>
+            <strong class="kpi-value" id="kpi-total-spent">₹0</strong>
+            <span class="kpi-sub" id="kpi-platform-split">Swiggy ₹0 • Zomato ₹0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Orders</span>
+            <strong class="kpi-value" id="kpi-total-orders">0</strong>
+            <span class="kpi-sub" id="kpi-orders-split">0 Swiggy • 0 Zomato</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Avg Order Value</span>
+            <strong class="kpi-value" id="kpi-aov">₹0</strong>
+            <span class="kpi-sub" id="kpi-peak-month">Peak month: —</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Top Restaurant</span>
+            <strong class="kpi-value kpi-value-sm truncate" id="kpi-top-rest">—</strong>
+            <span class="kpi-sub" id="kpi-top-rest-sub">0 orders</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Top Food Group</span>
+            <strong class="kpi-value kpi-value-sm truncate" id="kpi-top-food">—</strong>
+            <span class="kpi-sub" id="kpi-top-food-sub">0 qty</span>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card-wide">
+            <div class="card-header">
+              <div>
+                <h3>Monthly Spending Trend</h3>
+                <p class="card-sub">Swiggy vs Zomato spend per month (hover bars for details)</p>
+              </div>
+              <div class="legend">
+                <span class="legend-item"><i class="swatch swiggy"></i> Swiggy</span>
+                <span class="legend-item"><i class="swatch zomato"></i> Zomato</span>
+              </div>
+            </div>
+            <div id="overview-monthly-chart" class="chart-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Platform Split</h3>
+                <p class="card-sub">Share of total spend</p>
+              </div>
+            </div>
+            <div id="overview-platform-chart" class="donut-container"></div>
+          </div>
+        </div>
+
+        <div class="charts-grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Top Restaurants</h3>
+                <p class="card-sub">Highest cumulative spend</p>
+              </div>
+              <button class="btn-link" data-goto="restaurants" type="button">View all →</button>
+            </div>
+            <div id="overview-top-restaurants" class="mini-bars-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Top Fuzzy-Grouped Food Items</h3>
+                <p class="card-sub">Similar dish names automatically clustered</p>
+              </div>
+              <button class="btn-link" data-goto="items" type="button">View all →</button>
+            </div>
+            <div id="overview-top-items" class="mini-bars-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Spend by Day of Week</h3>
+                <p class="card-sub">Which days you order most</p>
+              </div>
+            </div>
+            <div id="overview-weekday-chart" class="chart-container-sm"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: RESTAURANTS -->
+      <section id="tab-restaurants" class="tab-panel">
+        <div class="toolbar card">
+          <input type="search" id="restaurant-search" class="search-input" placeholder="Fuzzy search restaurants, areas, or dishes...">
+          <div class="toolbar-right">
+            <label class="inline-label">Sort by:
+              <select id="restaurant-sort" class="select-input">
+                <option value="spent">Total Spent (High → Low)</option>
+                <option value="orders">Order Count</option>
+                <option value="aov">Avg Order Value</option>
+                <option value="recent">Most Recent</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Restaurant</th>
+                  <th>Platforms</th>
+                  <th class="num">Orders</th>
+                  <th class="num">Avg Order</th>
+                  <th class="num">Total Spent</th>
+                  <th>Top Dishes</th>
+                </tr>
+              </thead>
+              <tbody id="restaurants-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: FOOD ITEMS (FUZZY GROUPED) -->
+      <section id="tab-items" class="tab-panel">
+        <div class="toolbar card">
+          <input type="search" id="item-search" class="search-input" placeholder="Fuzzy search food items (e.g. 'biriyani', 'chkn brgr', 'cold cofee')...">
+          <div class="toolbar-right">
+            <div class="segmented" id="item-grouping-mode">
+              <button class="seg-btn active" data-mode="fuzzy" type="button">Fuzzy Grouped</button>
+              <button class="seg-btn" data-mode="exact" type="button">Exact Names</button>
+            </div>
+
+            <select id="fuzzy-sensitivity" class="select-input" title="How aggressively similar dish names are grouped">
+              <option value="strict">Grouping: Strict</option>
+              <option value="balanced" selected>Grouping: Balanced</option>
+              <option value="broad">Grouping: Broad</option>
+            </select>
+
+            <select id="item-sort" class="select-input">
+              <option value="spent">Total Spent</option>
+              <option value="qty">Quantity Ordered</option>
+              <option value="orders">Order Count</option>
+              <option value="avg">Avg Unit Price</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="info-note">
+          <span>💡 Swiggy reports exact per-item prices; Zomato web orders often provide only dish names and order total, so item-level Zomato amounts marked <code>~est.</code> are distributed proportionally by quantity. Click any row to inspect grouped dish variants or rename a group.</span>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Food Item / Group</th>
+                  <th>Variants</th>
+                  <th>Platforms</th>
+                  <th class="num">Qty</th>
+                  <th class="num">Orders</th>
+                  <th class="num">Avg Price</th>
+                  <th class="num">Total Spent</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="items-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: MONTHLY -->
+      <section id="tab-monthly" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Month-by-Month Spending</h3>
+              <p class="card-sub">Click a month row below to inspect that month's orders</p>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="swatch swiggy"></i> Swiggy</span>
+              <span class="legend-item"><i class="swatch zomato"></i> Zomato</span>
+            </div>
+          </div>
+          <div id="monthly-tab-chart" class="chart-container"></div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th class="num">Orders</th>
+                  <th class="num">Swiggy</th>
+                  <th class="num">Zomato</th>
+                  <th class="num">Total Spent</th>
+                  <th class="num">Avg Order</th>
+                  <th class="num">MoM Δ</th>
+                  <th>Top Restaurant</th>
+                  <th>Top Item</th>
+                </tr>
+              </thead>
+              <tbody id="monthly-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ALL ORDERS -->
+      <section id="tab-orders" class="tab-panel">
+        <div class="toolbar card">
+          <input type="search" id="order-search" class="search-input" placeholder="Search orders by restaurant, dish name, month (e.g. 2026-11), or order ID...">
+          <div class="toolbar-right">
+            <span id="orders-count-label" class="muted-text">0 orders</span>
+            <button id="btn-export-csv" class="btn btn-secondary" type="button">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Platform</th>
+                  <th>Restaurant</th>
+                  <th>Items</th>
+                  <th>Status</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SYNC & DATA -->
+      <section id="tab-sync" class="tab-panel">
+        <div class="sync-cards-grid">
+          <div class="card sync-card">
+            <div class="sync-card-head">
+              <div class="platform-title">
+                <span class="dot dot-swiggy"></span>
+                <h3>Swiggy Session &amp; Sync</h3>
+              </div>
+              <span id="sync-swiggy-badge" class="status-badge">Checking...</span>
+            </div>
+            <p class="card-desc">Uses your active <code>swiggy.com</code> browser cookies to fetch your order history from Swiggy's order API (typically up to ~12 months exposed by Swiggy).</p>
+            <div class="sync-meta" id="sync-swiggy-meta">Last synced: Never</div>
+            <div class="sync-error hidden" id="sync-swiggy-error"></div>
+            <div class="sync-card-actions">
+              <a href="https://www.swiggy.com/" target="_blank" rel="noreferrer" class="btn btn-secondary">Open Swiggy</a>
+              <button id="btn-sync-swiggy-dash" class="btn btn-primary" type="button">Sync Swiggy Orders</button>
+            </div>
+          </div>
+
+          <div class="card sync-card">
+            <div class="sync-card-head">
+              <div class="platform-title">
+                <span class="dot dot-zomato"></span>
+                <h3>Zomato Session &amp; Sync</h3>
+              </div>
+              <span id="sync-zomato-badge" class="status-badge">Checking...</span>
+            </div>
+            <p class="card-desc">Uses your active <code>zomato.com</code> browser cookies &amp; CSRF token to paginate through your Zomato web order history.</p>
+            <div class="sync-meta" id="sync-zomato-meta">Last synced: Never</div>
+            <div class="sync-error hidden" id="sync-zomato-error"></div>
+            <div class="sync-card-actions">
+              <a href="https://www.zomato.com/" target="_blank" rel="noreferrer" class="btn btn-secondary">Open Zomato</a>
+              <button id="btn-sync-zomato-dash" class="btn btn-primary" type="button">Sync Zomato Orders</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card data-tools-card">
+          <h3>Data Management, Demo Mode &amp; Backups</h3>
+          <p class="card-desc">All order data stays 100% local in your Chrome extension storage — nothing is sent to any external server.</p>
+          <div class="data-tools-actions">
+            <button id="btn-load-demo" class="btn btn-secondary" type="button">Load Sample Demo Data</button>
+            <button id="btn-export-json" class="btn btn-secondary" type="button">Export JSON Backup</button>
+            <label class="btn btn-secondary file-btn">
+              Import JSON / API Dump
+              <input type="file" id="input-import-json" accept=".json,application/json" hidden>
+            </label>
+            <button id="btn-clear-data" class="btn btn-danger" type="button">Clear All Stored Orders</button>
+          </div>
+          <div id="data-tools-feedback" class="feedback-msg hidden"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Detail Modal for Restaurant / Month / Group Alias -->
+  <div id="detail-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title">Details</h3>
+          <p id="modal-subtitle" class="card-sub"></p>
+        </div>
+        <button id="modal-close" class="btn-icon" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Floating Tooltip for SVG Charts -->
+  <div id="chart-tooltip" class="chart-tooltip hidden"></div>
+
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

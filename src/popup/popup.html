@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BiteLedger</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup">
+    <header class="popup-header">
+      <div class="brand">
+        <img src="../../icons/icon48.png" alt="BiteLedger" class="brand-icon">
+        <div>
+          <h1>BiteLedger</h1>
+          <p class="subtitle">Swiggy &amp; Zomato Tracker</p>
+        </div>
+      </div>
+      <span id="demo-pill" class="badge badge-demo hidden">Demo</span>
+    </header>
+
+    <section class="summary-card">
+      <div class="summary-main">
+        <span class="label">Total Tracked Spend</span>
+        <strong id="total-spend" class="total-amount">₹0</strong>
+      </div>
+      <div class="summary-grid">
+        <div class="mini-stat">
+          <span class="label">Orders</span>
+          <strong id="order-count">0</strong>
+        </div>
+        <div class="mini-stat">
+          <span class="label">This Month</span>
+          <strong id="month-spend">₹0</strong>
+        </div>
+        <div class="mini-stat">
+          <span class="label">Top Spot</span>
+          <strong id="top-restaurant" class="truncate">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="sessions">
+      <div class="session-row">
+        <div class="session-info">
+          <span class="dot dot-swiggy"></span>
+          <div>
+            <strong>Swiggy</strong>
+            <span id="swiggy-status" class="session-sub">Checking cookies...</span>
+          </div>
+        </div>
+        <div class="session-actions">
+          <button id="btn-login-swiggy" class="btn-link hidden" type="button">Sign in</button>
+          <button id="btn-sync-swiggy" class="btn-chip" type="button">Sync</button>
+        </div>
+      </div>
+
+      <div class="session-row">
+        <div class="session-info">
+          <span class="dot dot-zomato"></span>
+          <div>
+            <strong>Zomato</strong>
+            <span id="zomato-status" class="session-sub">Checking cookies...</span>
+          </div>
+        </div>
+        <div class="session-actions">
+          <button id="btn-login-zomato" class="btn-link hidden" type="button">Sign in</button>
+          <button id="btn-sync-zomato" class="btn-chip" type="button">Sync</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="progress-box" class="progress-box hidden">
+      <div class="spinner"></div>
+      <span id="progress-text">Syncing orders...</span>
+    </div>
+
+    <div id="error-box" class="error-box hidden"></div>
+
+    <footer class="popup-actions">
+      <button id="btn-sync-both" class="btn btn-secondary" type="button">Sync Both</button>
+      <button id="btn-open-dashboard" class="btn btn-primary" type="button">Open Dashboard</button>
+    </footer>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
